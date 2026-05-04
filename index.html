@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DriveVIP — Live Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C96A;
+    --gold-dim: #7A6230;
+    --noir: #0A0A0A;
+    --noir-2: #111111;
+    --noir-3: #1A1A1A;
+    --noir-4: #242424;
+    --text: #E8E0D0;
+    --text-dim: #7A7060;
+    --live-green: #00E5A0;
+    --live-red: #FF4466;
+    --diamond: #50C8FF;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--noir);
+    color: var(--text);
+    font-family: 'Montserrat', sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events:none; z-index:0; opacity:0.4;
+  }
+
+  /* HEADER */
+  header {
+    position:relative; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 40px;
+    border-bottom:1px solid rgba(201,168,76,0.2);
+    background:linear-gradient(180deg,rgba(201,168,76,0.06) 0%,transparent 100%);
+  }
+  .logo {
+    font-family:'Bebas Neue',sans-serif; font-size:2.2rem; letter-spacing:4px;
+    background:linear-gradient(135deg,var(--gold-light),var(--gold),var(--gold-dim));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .logo span {
+    font-size:0.55rem; letter-spacing:6px; font-family:'Montserrat',sans-serif;
+    font-weight:600; display:block;
+    background:linear-gradient(135deg,var(--gold-dim),var(--gold));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    margin-top:-4px;
+  }
+  .header-right { display:flex; align-items:center; gap:24px; }
+  #clock {
+    font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:3px;
+    color:var(--gold); text-shadow:0 0 20px rgba(201,168,76,0.4);
+  }
+  #date-display { font-size:0.7rem; font-weight:600; letter-spacing:2px; color:var(--text-dim); text-transform:uppercase; }
+
+  /* NAVIGATION MENU */
+  .main-nav {
+    position: relative; z-index: 10;
+    background: rgba(201,168,76,0.03);
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+    display: flex; padding: 0 40px;
+  }
+  .nav-item {
+    padding: 15px 25px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    transition: all 0.3s ease;
+    border-bottom: 2px solid transparent;
+  }
+  .nav-item:hover { color: var(--gold); background: rgba(201,168,76,0.05); }
+  .nav-item.active {
+    color: var(--gold);
+    border-bottom: 2px solid var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    position:relative; z-index:10;
+    display:flex; align-items:center; gap:10px;
+    padding:8px 40px;
+    border-bottom:1px solid rgba(201,168,76,0.1);
+    font-size:0.6rem; letter-spacing:1.5px; font-weight:600;
+  }
+  .ws-dot { width:7px; height:7px; border-radius:50%; background:var(--text-dim); }
+  .ws-dot.connected { background:var(--live-green); animation:pulse-live 2s infinite; box-shadow:0 0 8px rgba(0,229,160,0.4); }
+  .ws-dot.error { background:var(--live-red); }
+  #ws-label { color:var(--text-dim); }
+
+  /* STATS BAR */
+  .stats-bar {
+    position:relative; z-index:10;
+    display:flex; border-bottom:1px solid rgba(201,168,76,0.1);
+  }
+  .stat-item {
+    flex:1; padding:16px 30px;
+    border-right:1px solid rgba(201,168,76,0.1);
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .stat-item:last-child { border-right:none; }
+  .stat-label { font-size:0.58rem; letter-spacing:3px; text-transform:uppercase; color:var(--text-dim); font-weight:600; }
+  .stat-value { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; letter-spacing:2px; color:var(--gold); }
+  .stat-value.live { color:var(--live-green); text-shadow:0 0 15px rgba(0,229,160,0.4); }
+  .stat-value.diamonds { color:var(--diamond); text-shadow:0 0 15px rgba(80,200,255,0.3); }
+
+  /* WEEK NAV */
+  .week-nav {
+    position:relative; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 40px 0;
+  }
+  .week-title { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:5px; color:var(--gold-dim); }
+  .day-tabs { display:flex; gap:4px; }
+  .day-tab {
+    background:transparent; border:1px solid transparent;
+    color:var(--text-dim); font-family:'Montserrat',sans-serif;
+    font-size:0.6rem; font-weight:700; letter-spacing:1.5px;
+    padding:7px 14px; cursor:pointer; text-transform:uppercase; transition:all 0.2s;
+  }
+  .day-tab:hover { color:var(--gold); border-color:var(--gold-dim); }
+  .day-tab.active { background:rgba(201,168,76,0.12); border-color:var(--gold); color:var(--gold); }
+  .day-tab.has-live::after { content:'●'; font-size:0.4rem; color:var(--live-green); margin-left:4px; vertical-align:super; }
+
+  /* MAIN */
+  .main { position:relative; z-index:10; padding:30px 40px; }
+
+  /* TIMELINE */
+  .timeline-header {
+    display:grid; grid-template-columns:220px 1fr;
+    border-bottom:1px solid rgba(201,168,76,0.15);
+    padding-bottom:10px; margin-bottom:8px;
+  }
+  .tl-creator-col { font-size:0.55rem; letter-spacing:3px; text-transform:uppercase; color:var(--text-dim); font-weight:700; padding-left:8px; }
+  .hours-ruler { display:grid; grid-template-columns:repeat(24,1fr); }
+  .hour-label { font-size:0.5rem; color:var(--text-dim); font-weight:600; text-align:center; }
+  .creator-row {
+    display:grid; grid-template-columns:220px 1fr;
+    align-items:center; border-bottom:1px solid rgba(255,255,255,0.03);
+    min-height:52px; transition:background 0.2s;
+    animation:fadeInUp 0.3s ease both;
+  }
+  .creator-row:hover { background:rgba(201,168,76,0.03); }
+  .creator-info { display:flex; align-items:center; gap:10px; padding:8px 12px 8px 8px; }
+  .avatar {
+    width:34px; height:34px; border-radius:50%;
+    background:var(--noir-4); border:1.5px solid var(--gold-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:0.9rem; color:var(--gold);
+    flex-shrink:0; position:relative;
+  }
+  .live-dot {
+    position:absolute; bottom:1px; right:1px;
+    width:8px; height:8px; border-radius:50%;
+    background:var(--live-green); border:1.5px solid var(--noir);
+    animation:pulse-live 1.5s infinite;
+  }
+  .creator-meta { flex:1; overflow:hidden; }
+  .creator-name { font-size:0.75rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .creator-handle { font-size:0.58rem; color:var(--text-dim); }
+  .timeline-bars { position:relative; height:52px; display:flex; align-items:center; }
+  .timeline-grid { position:absolute; inset:0; display:grid; grid-template-columns:repeat(24,1fr); pointer-events:none; }
+  .grid-line { border-left:1px solid rgba(255,255,255,0.04); }
+  .now-line { position:absolute; top:0; bottom:0; width:1px; background:rgba(255,68,102,0.7); z-index:5; pointer-events:none; }
+  .now-line::before { content:'▼'; position:absolute; top:-2px; left:-4px; font-size:0.4rem; color:var(--live-red); }
+  .live-bar {
+    position:absolute; height:22px; border-radius:2px;
+    cursor:pointer; z-index:3; transition:filter 0.2s,transform 0.1s;
+    display:flex; align-items:center; padding:0 6px; overflow:hidden;
+  }
+  .live-bar:hover { filter:brightness(1.2); transform:scaleY(1.08); z-index:10; }
+  .live-bar.is-live {
+    background:linear-gradient(90deg,rgba(0,229,160,0.7),rgba(0,229,160,0.4));
+    border:1px solid rgba(0,229,160,0.6);
+    animation:bar-glow 2s infinite;
+  }
+  .live-bar.scheduled {
+    background:linear-gradient(90deg,rgba(201,168,76,0.4),rgba(201,168,76,0.2));
+    border:1px solid rgba(201,168,76,0.4);
+  }
+  .bar-label { font-size:0.5rem; font-weight:700; letter-spacing:0.5px; color:rgba(255,255,255,0.9); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* SECTION */
+  .section-title {
+    font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:5px;
+    color:var(--gold-dim); text-transform:uppercase;
+    margin:30px 0 16px; padding-bottom:8px;
+    border-bottom:1px solid rgba(201,168,76,0.15);
+  }
+
+  /* CARDS */
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .card {
+    background:var(--noir-2); border:1px solid rgba(201,168,76,0.12);
+    padding:18px; position:relative; overflow:hidden;
+    transition:border-color 0.2s,box-shadow 0.2s;
+    animation:fadeInUp 0.3s ease both;
+  }
+  .card:hover { border-color:rgba(201,168,76,0.35); box-shadow:0 4px 24px rgba(201,168,76,0.08); }
+  .card.live-now { border-color:rgba(0,229,160,0.4); }
+  .card.live-now::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--live-green),transparent); }
+  .card-header { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .card-avatar {
+    width:44px; height:44px; border-radius:50%;
+    background:var(--noir-4); border:2px solid var(--gold-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:1.1rem; color:var(--gold);
+    flex-shrink:0; position:relative;
+  }
+  .card-live-dot { position:absolute; bottom:0; right:0; width:12px; height:12px; border-radius:50%; background:var(--live-green); border:2px solid var(--noir-2); animation:pulse-live 1.5s infinite; }
+  .card-name { font-size:0.85rem; font-weight:700; color:var(--text); }
+  .card-handle { font-size:0.62rem; color:var(--text-dim); }
+  .live-badge { margin-left:auto; background:rgba(0,229,160,0.15); border:1px solid var(--live-green); color:var(--live-green); font-size:0.5rem; font-weight:700; letter-spacing:2px; padding:3px 8px; text-transform:uppercase; }
+  .card-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px; }
+  .cstat { background:var(--noir-3); padding:8px 6px; text-align:center; }
+  .cstat-label { font-size:0.48rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); font-weight:600; margin-bottom:4px; }
+  .cstat-val { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:1px; color:var(--gold); }
+  .cstat-val.green { color:var(--live-green); }
+  .cstat-val.blue { color:var(--diamond); }
+  .schedule-row { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .sched-chip { background:rgba(201,168,76,0.08); border:1px solid rgba(201,168,76,0.2); padding:3px 8px; font-size:0.55rem; font-weight:600; color:var(--gold-dim); letter-spacing:0.5px; }
+  .sched-chip.today { background:rgba(201,168,76,0.15); border-color:var(--gold); color:var(--gold); }
+
+  /* TOOLTIP */
+  .tooltip { position:fixed; z-index:1000; background:var(--noir-3); border:1px solid var(--gold-dim); padding:10px 14px; pointer-events:none; opacity:0; transition:opacity 0.15s; min-width:150px; }
+  .tooltip.show { opacity:1; }
+  .tooltip-name { font-weight:700; font-size:0.75rem; color:var(--gold); margin-bottom:6px; }
+  .tooltip-line { font-size:0.62rem; color:var(--text-dim); margin-bottom:3px; }
+
+  /* EMPTY STATE */
+  .empty-state { text-align:center; padding:40px; color:var(--text-dim); font-size:0.7rem; letter-spacing:2px; }
+
+  /* FAB */
+  .fab {
+    position:fixed; bottom:30px; right:30px;
+    width:48px; height:48px; background:var(--gold); border:none;
+    cursor:pointer; font-size:1.4rem; color:var(--noir); z-index:100;
+    font-weight:700; transition:all 0.2s;
+    box-shadow:0 4px 20px rgba(201,168,76,0.4);
+  }
+  .fab:hover { background:var(--gold-light); box-shadow:0 6px 30px rgba(201,168,76,0.6); }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:200; display:none; align-items:center; justify-content:center; }
+  .modal-overlay.show { display:flex; }
+  .modal { background:var(--noir-2); border:1px solid var(--gold-dim); padding:30px; width:460px; max-width:90vw; position:relative; }
+  .modal-title { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; letter-spacing:4px; color:var(--gold); margin-bottom:20px; }
+  .form-group { margin-bottom:14px; }
+  .form-label { display:block; font-size:0.58rem; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim); font-weight:700; margin-bottom:6px; }
+  .form-input { width:100%; background:var(--noir-3); border:1px solid rgba(201,168,76,0.2); color:var(--text); font-family:'Montserrat',sans-serif; font-size:0.8rem; padding:10px 12px; outline:none; transition:border-color 0.2s; }
+  .form-input:focus { border-color:var(--gold); }
+  .days-picker { display:flex; gap:6px; flex-wrap:wrap; }
+  .day-pill { background:var(--noir-3); border:1px solid rgba(201,168,76,0.2); color:var(--text-dim); font-family:'Montserrat',sans-serif; font-size:0.58rem; font-weight:700; letter-spacing:1px; padding:6px 12px; cursor:pointer; text-transform:uppercase; transition:all 0.15s; }
+  .day-pill.selected { background:rgba(201,168,76,0.15); border-color:var(--gold); color:var(--gold); }
+  .time-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn-row { display:flex; gap:10px; margin-top:20px; }
+  .btn-primary { flex:1; background:var(--gold); border:none; color:var(--noir); font-family:'Montserrat',sans-serif; font-size:0.65rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:12px; cursor:pointer; transition:background 0.2s; }
+  .btn-primary:hover { background:var(--gold-light); }
+  .btn-secondary { background:transparent; border:1px solid var(--gold-dim); color:var(--text-dim); font-family:'Montserrat',sans-serif; font-size:0.65rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:12px 20px; cursor:pointer; transition:all 0.2s; }
+  .btn-secondary:hover { border-color:var(--live-red); color:var(--live-red); }
+  .modal-close { position:absolute; top:16px; right:16px; background:transparent; border:none; color:var(--text-dim); font-size:1.2rem; cursor:pointer; transition:color 0.2s; }
+  .modal-close:hover { color:var(--gold); }
+  .btn-primary:disabled { opacity:0.5; cursor:not-allowed; }
+
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes pulse-live { 0%,100%{box-shadow:0 0 0 0 rgba(0,229,160,0.5)} 50%{box-shadow:0 0 0 4px rgba(0,229,160,0)} }
+  @keyframes bar-glow { 0%,100%{box-shadow:0 0 8px rgba(0,229,160,0.2)} 50%{box-shadow:0 0 18px rgba(0,229,160,0.4)} }
+  ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:var(--noir)} ::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">DriveVIP<span>Creator Management Agency</span></div>
+  </div>
+  <div class="header-right">
+    <div>
+      <div id="date-display"></div>
+      <div id="clock"></div>
+    </div>
+  </div>
+</header>
+
+<!-- MENU DE NAVIGATION -->
+<nav class="main-nav">
+  <a href="#" class="nav-item active">Dashboard</a>
+  <a href="#" class="nav-item">Matchs</a>
+  <a href="#" class="nav-item">Créateurs</a>
+  <a href="#" class="nav-item">Recrutements</a>
+</nav>
+
+<div class="status-bar">
+  <div class="ws-dot" id="ws-dot"></div>
+  <span id="ws-label">Connexion au serveur...</span>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-label">Créateurs</div><div class="stat-value" id="stat-total">—</div></div>
+  <div class="stat-item"><div class="stat-label">En live maintenant</div><div class="stat-value live" id="stat-live">—</div></div>
+  <div class="stat-item"><div class="stat-label">💎 Diamants aujourd'hui</div><div class="stat-value diamonds" id="stat-diamonds">—</div></div>
+  <div class="stat-item"><div class="stat-label">Lives planifiés</div><div class="stat-value" id="stat-scheduled">—</div></div>
+</div>
+
+<div class="week-nav">
+  <div class="week-title">Planning — Semaine</div>
+  <div class="day-tabs" id="day-tabs"></div>
+</div>
+
+<div class="main">
+  <div class="timeline-header">
+    <div class="tl-creator-col">Créateur</div>
+    <div class="hours-ruler" id="hours-ruler"></div>
+  </div>
+  <div id="timeline-rows"></div>
+  <div class="section-title">Statuts Créateurs</div>
+  <div class="cards-grid" id="cards-grid"></div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-name" id="tt-name"></div>
+  <div class="tooltip-line">🕐 <b id="tt-time"></b></div>
+  <div class="tooltip-line">💎 <b id="tt-diamonds"></b> diamants</div>
+  <div class="tooltip-line">👥 <b id="tt-viewers"></b> viewers</div>
+</div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">Nouveau Créateur</div>
+    <div class="form-group">
+      <label class="form-label">Nom affiché</label>
+      <input type="text" class="form-input" id="inp-name" placeholder="Ex: SamiraLive">
+    </div>
+    <div class="form-group">
+      <label class="form-label">@Handle TikTok</label>
+      <input type="text" class="form-input" id="inp-handle" placeholder="@username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Jours de live</label>
+      <div class="days-picker" id="days-picker"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Horaires habituels</label>
+      <div class="time-row">
+        <input type="time" class="form-input" id="inp-start" value="20:00">
+        <input type="time" class="form-input" id="inp-end" value="23:00">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-add" onclick="addCreator()">Ajouter</button>
+      <button class="btn-secondary" onclick="closeModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// CONFIG — Remplace par ton domaine en prod
+// ═══════════════════════════════════════
+const WS_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+const API_URL = '/api';
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const DAYS_FR   = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const DAYS_FULL = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+
+let creators = [];
+let selectedDay = new Date().getDay();
+let selectedDaysModal = [];
+let ws = null;
+
+// ═══════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════
+function connectWS() {
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    setWsStatus('connected', '● Serveur connecté — données temps réel');
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'FULL') {
+      creators = msg.creators;
+      render();
+    } else if (msg.type === 'UPDATE') {
+      const idx = creators.findIndex(c => c.id === msg.creator.id);
+      if (idx !== -1) creators[idx] = msg.creator;
+      else creators.push(msg.creator);
+      renderStats();
+      renderCards();
+      renderTimeline();
+    }
+  };
+
+  ws.onerror = () => setWsStatus('error', '● Erreur de connexion');
+
+  ws.onclose = () => {
+    setWsStatus('', '● Déconnecté — reconnexion dans 5s...');
+    setTimeout(connectWS, 5000);
+  };
+}
+
+function setWsStatus(state, label) {
+  const dot = document.getElementById('ws-dot');
+  const lbl = document.getElementById('ws-label');
+  dot.className = 'ws-dot' + (state ? ' ' + state : '');
+  lbl.textContent = label;
+  lbl.style.color = state === 'connected' ? 'var(--live-green)' : state === 'error' ? 'var(--live-red)' : 'var(--text-dim)';
+}
+
+// ═══════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById('date-display').textContent = DAYS_FULL[now.getDay()] + ' ' + now.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+function render() {
+  renderDayTabs();
+  renderHoursRuler();
+  renderTimeline();
+  renderStats();
+  renderCards();
+}
+
+function renderStats() {
+  const now = new Date();
+  const live = creators.filter(c => c.isLive).length;
+  const totalDia = creators.reduce((s,c) => s + c.diamonds.today, 0);
+  const scheduled = creators.filter(c => c.days.includes(selectedDay)).length;
+  document.getElementById('stat-total').textContent = creators.length;
+  document.getElementById('stat-live').textContent = live;
+  document.getElementById('stat-diamonds').textContent = fmt(totalDia) + ' 💎';
+  document.getElementById('stat-scheduled').textContent = scheduled;
+}
+
+function renderDayTabs() {
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = '';
+  DAYS_FR.forEach((d, i) => {
+    const hasLive = creators.some(c => c.days.includes(i));
+    const btn = document.createElement('button');
+    btn.className = 'day-tab' + (i === selectedDay ? ' active' : '') + (hasLive ? ' has-live' : '');
+    btn.textContent = d;
+    btn.onclick = () => { selectedDay = i; render(); };
+    container.appendChild(btn);
+  });
+}
+
+function renderHoursRuler() {
+  const ruler = document.getElementById('hours-ruler');
+  ruler.innerHTML = '';
+  for (let h = 0; h < 24; h++) {
+    const el = document.createElement('div');
+    el.className = 'hour-label';
+    el.textContent = h < 10 ? '0'+h : h;
+    ruler.appendChild(el);
+  }
+}
+
+function renderTimeline() {
+  const container = document.getElementById('timeline-rows');
+  container.innerHTML = '';
+  const now = new Date();
+  const nowPct = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
+  const dayCreators = creators.filter(c => c.days.includes(selectedDay));
+
+  if (dayCreators.length === 0) {
+    container.innerHTML = '<div class="empty-state">AUCUN LIVE PLANIFIÉ CE JOUR</div>';
+    return;
+  }
+
+  dayCreators.forEach((c, idx) => {
+    const row = document.createElement('div');
+    row.className = 'creator-row';
+    row.style.animationDelay = (idx * 0.05) + 's';
+
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'creator-info';
+    infoDiv.innerHTML = `
+      <div class="avatar">${c.name[0]}${c.isLive && selectedDay === now.getDay() ? '<div class="live-dot"></div>' : ''}</div>
+      <div class="creator-meta">
+        <div class="creator-name">${c.name}</div>
+        <div class="creator-handle">${c.handle}</div>
+      </div>`;
+
+    const barsDiv = document.createElement('div');
+    barsDiv.className = 'timeline-bars';
+
+    const grid = document.createElement('div');
+    grid.className = 'timeline-grid';
+    for (let h = 0; h < 24; h++) { const l = document.createElement('div'); l.className='grid-line'; grid.appendChild(l); }
+    barsDiv.appendChild(grid);
+
+    if (selectedDay === now.getDay()) {
+      const nl = document.createElement('div');
+      nl.className = 'now-line';
+      nl.style.left = nowPct + '%';
+      barsDiv.appendChild(nl);
+    }
+
+    const endH = Math.min(c.endHour, 24);
+    const bar = document.createElement('div');
+    const isCurrentlyLive = c.isLive && selectedDay === now.getDay();
+    bar.className = 'live-bar ' + (isCurrentlyLive ? 'is-live' : 'scheduled');
+    bar.style.left = ((c.startHour / 24) * 100) + '%';
+    bar.style.width = (((endH - c.startHour) / 24) * 100) + '%';
+    bar.innerHTML = `<span class="bar-label">${c.startHour}h – ${c.endHour}h${isCurrentlyLive ? ' 🔴' : ''}</span>`;
+
+    bar.addEventListener('mousemove', (e) => {
+      const tt = document.getElementById('tooltip');
+      tt.classList.add('show');
+      tt.style.left = (e.clientX + 14) + 'px';
+      tt.style.top = (e.clientY - 70) + 'px';
+      document.getElementById('tt-name').textContent = c.name;
+      document.getElementById('tt-time').textContent = `${c.startHour}:00 – ${c.endHour}:00`;
+      document.getElementById('tt-diamonds').textContent = fmt(c.diamonds.today);
+      document.getElementById('tt-viewers').textContent = isCurrentlyLive ? fmt(c.viewers) : '—';
+    });
+    bar.addEventListener('mouseleave', () => document.getElementById('tooltip').classList.remove('show'));
+
+    barsDiv.appendChild(bar);
+    row.appendChild(infoDiv);
+    row.appendChild(barsDiv);
+    container.appendChild(row);
+  });
+}
+
+function renderCards() {
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  const now = new Date();
+  const sorted = [...creators].sort((a,b) => b.isLive - a.isLive);
+
+  if (sorted.length === 0) {
+    grid.innerHTML = '<div class="empty-state">Aucun créateur — cliquez sur + pour en ajouter</div>';
+    return;
+  }
+
+  sorted.forEach((c, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card' + (c.isLive ? ' live-now' : '');
+    card.style.animationDelay = (idx * 0.04) + 's';
+
+    const chips = DAYS_FR.map((d,i) => {
+      if (!c.days.includes(i)) return '';
+      return `<span class="sched-chip ${i === now.getDay() ? 'today' : ''}">${d} ${c.startHour}h</span>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-avatar">${c.name[0]}${c.isLive ? '<div class="card-live-dot"></div>' : ''}</div>
+        <div><div class="card-name">${c.name}</div><div class="card-handle">${c.handle}</div></div>
+        ${c.isLive ? '<div class="live-badge">● LIVE</div>' : ''}
+      </div>
+      <div class="card-stats">
+        <div class="cstat"><div class="cstat-label">Viewers</div><div class="cstat-val green">${c.isLive ? fmt(c.viewers) : '—'}</div></div>
+        <div class="cstat"><div class="cstat-label">💎 Aujourd'hui</div><div class="cstat-val blue">${fmt(c.diamonds.today)}</div></div>
+        <div class="cstat"><div class="cstat-label">💎 Total</div><div class="cstat-val">${fmtK(c.diamonds.total)}</div></div>
+      </div>
+      <div class="schedule-row">${chips || '<span style="color:var(--text-dim);font-size:0.58rem">Aucun live planifié</span>'}</div>
+      ${c.isLive ? `<div style="margin-top:10px;font-size:0.58rem;color:var(--live-green);letter-spacing:1px">▶ En live depuis ${c.liveStarted}</div>` : ''}
+    `;
+
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════
+function openModal() {
+  selectedDaysModal = [];
+  ['inp-name','inp-handle'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('inp-start').value = '20:00';
+  document.getElementById('inp-end').value = '23:00';
+  renderDaysPicker();
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+function renderDaysPicker() {
+  const c = document.getElementById('days-picker');
+  c.innerHTML = '';
+  DAYS_FR.forEach((d, i) => {
+    const pill = document.createElement('button');
+    pill.className = 'day-pill' + (selectedDaysModal.includes(i) ? ' selected' : '');
+    pill.textContent = d;
+    pill.onclick = () => {
+      selectedDaysModal = selectedDaysModal.includes(i) ? selectedDaysModal.filter(x=>x!==i) : [...selectedDaysModal, i];
+      renderDaysPicker();
+    };
+    c.appendChild(pill);
+  });
+}
+
+async function addCreator() {
+  const name   = document.getElementById('inp-name').value.trim();
+  const handle = document.getElementById('inp-handle').value.trim();
+  const start  = document.getElementById('inp-start').value;
+  const end    = document.getElementById('inp-end').value;
+
+  if (!name || !handle || selectedDaysModal.length === 0) {
+    alert('Remplis tous les champs et sélectionne au moins un jour.'); return;
+  }
+
+  const btn = document.getElementById('btn-add');
+  btn.disabled = true;
+  btn.textContent = 'Connexion TikTok...';
+
+  try {
+    const res = await fetch(`${API_URL}/creators`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name, handle,
+        days: selectedDaysModal,
+        startHour: parseInt(start),
+        endHour: parseInt(end),
+      }),
+    });
+
+    if (!res.ok) throw new Error(await res.text());
+    closeModal();
+  } catch (e) {
+    alert('Erreur: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Ajouter';
+  }
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+const fmt  = n => n.toLocaleString('fr-FR');
+const fmtK = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(0)+'K' : String(n);
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+renderDaysPicker();
+renderHoursRuler();
+connectWS();
+</script>
+</body>
+</html>
